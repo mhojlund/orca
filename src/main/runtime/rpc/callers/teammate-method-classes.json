@@ -1286,7 +1286,21 @@
     "workspacePorts.probePage",
     "worktree.persistSortOrder",
     "worktree.releaseBotHome",
-    "worktree.resolveCallerParent"
+    "worktree.resolveCallerParent",
+    "gitea.listWorkItems",
+    "gitea.countWorkItems",
+    "gitea.issue",
+    "gitea.workItem",
+    "gitea.workItemByOwnerRepo",
+    "gitea.workItemDetails",
+    "gitea.createIssue",
+    "gitea.updateIssue",
+    "gitea.addIssueComment",
+    "gitea.listLabels",
+    "gitea.listAssignableUsers",
+    "gitea.instances.status",
+    "gitea.instances.connect",
+    "gitea.instances.disconnect"
   ],
   "hostWindow": {
     "refused": ["terminal.reveal"],
