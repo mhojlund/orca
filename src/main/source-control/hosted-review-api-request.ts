@@ -19,11 +19,14 @@ async function readResponseText(response: Response): Promise<string> {
   }
 }
 
-export async function requestHostedReviewJson<T>(
+export type HostedReviewApiResponse<T> = { data: T | null; headers: Headers }
+
+/** Like requestHostedReviewJson, but keeps headers (pagination totals) and allows empty 204 bodies. */
+export async function requestHostedReviewResponse<T>(
   url: URL,
   init: Omit<RequestInit, 'signal'>,
   timeoutMs: number
-): Promise<T> {
+): Promise<HostedReviewApiResponse<T>> {
   try {
     const response = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) })
     if (!response.ok) {
@@ -32,8 +35,13 @@ export async function requestHostedReviewJson<T>(
         status: response.status
       })
     }
+    const text = await readResponseText(response)
+    if (!text) {
+      return { data: null, headers: response.headers }
+    }
     try {
-      return (await response.json()) as T
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: callers name the provider's documented response shape; this layer only transports it.
+      return { data: JSON.parse(text) as T, headers: response.headers }
     } catch (error) {
       // A non-JSON success (an SSO, proxy or sign-in HTML page) never reached the provider's API.
       if (!response.headers.get('content-type')?.includes('json')) {
@@ -54,4 +62,13 @@ export async function requestHostedReviewJson<T>(
     }
     throw error
   }
+}
+
+export async function requestHostedReviewJson<T>(
+  url: URL,
+  init: Omit<RequestInit, 'signal'>,
+  timeoutMs: number
+): Promise<T> {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: preserves this helper's prior contract, where callers expect a JSON body.
+  return (await requestHostedReviewResponse<T>(url, init, timeoutMs)).data as T
 }
