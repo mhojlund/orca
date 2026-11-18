@@ -8,8 +8,10 @@ import { TaskPageListBands } from '../ListBands'
 import { TaskPageRepositoryScope } from '../RepositoryScope'
 import {
   GITEA_INVOLVEMENT_FILTERS,
+  GITEA_KIND_FILTERS,
   GITEA_STATE_FILTERS,
   type GiteaInvolvementFilter,
+  type GiteaKindFilter,
   type GiteaStateFilter
 } from './gitea-task-filters'
 
@@ -20,6 +22,8 @@ export function TaskPageGiteaFilters({
 }): React.JSX.Element {
   const t = useTranslate()
   const {
+    giteaKind,
+    setGiteaKind,
     giteaState,
     setGiteaState,
     giteaInvolvement,
@@ -27,6 +31,10 @@ export function TaskPageGiteaFilters({
     giteaLoading,
     refreshGiteaItems
   } = model
+  const kindLabels: Record<GiteaKindFilter, string> = {
+    issues: t('auto.components.TaskPage.dfc0c79bd8', 'Issues'),
+    prs: t('auto.components.TaskPage.137e2a8a01', 'PRs')
+  }
   const stateLabels: Record<GiteaStateFilter, string> = {
     open: t('auto.components.TaskPage.giteaStateOpen', 'Open'),
     closed: t('auto.components.TaskPage.giteaStateClosed', 'Closed'),
@@ -43,7 +51,7 @@ export function TaskPageGiteaFilters({
       scope={<TaskPageRepositoryScope model={model} />}
       actions={
         <RailPageRefreshButton
-          label={t('auto.components.TaskPage.giteaRefresh', 'Refresh Gitea issues')}
+          label={t('auto.components.TaskPage.giteaRefreshItems', 'Refresh Gitea list')}
           busy={giteaLoading}
           onRefresh={refreshGiteaItems}
         />
@@ -53,12 +61,25 @@ export function TaskPageGiteaFilters({
           <PopoverTrigger asChild>
             <RailPageFilterButton
               activeCount={
-                Number(giteaState !== 'open') + Number(giteaInvolvement !== 'everyone')
+                Number(giteaKind !== 'issues') +
+                Number(giteaState !== 'open') +
+                Number(giteaInvolvement !== 'everyone')
               }
             />
           </PopoverTrigger>
           <PopoverContent align="end">
             <div className="flex flex-wrap items-center gap-2 p-2">
+              <div className="flex flex-wrap gap-2">
+                {GITEA_KIND_FILTERS.map((id) => (
+                  <TaskPageFilterChip
+                    key={id}
+                    label={kindLabels[id]}
+                    active={giteaKind === id}
+                    onSelect={() => setGiteaKind(id)}
+                  />
+                ))}
+              </div>
+              <span aria-hidden className="h-4 w-px bg-border/60" />
               <div className="flex flex-wrap gap-2">
                 {GITEA_STATE_FILTERS.map((id) => (
                   <TaskPageFilterChip

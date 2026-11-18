@@ -26,8 +26,6 @@ import {
   WorktreeForceDeleteBranch,
   WorktreeRemove,
   WorktreePreviewNestedRemoval,
-  WorktreeResolveMrBase,
-  WorktreeResolvePrBase,
   WorktreeRunApprovedSetup,
   WorktreeSortOrder,
   WorktreeTeardownMissingTerminalsParams,
@@ -37,6 +35,7 @@ import { WORKTREE_CATALOG_METHODS } from './worktree-catalog-methods'
 import { WORKTREE_PROVISIONED_ROOT_METHOD } from './worktree-provisioned-root-method'
 import { waitsForWorktreeRemoval } from '../../workspace-client-views/worktree-removal-marker-projection'
 import { queueWorkspaceDelete } from '../../../workspaces/lifecycle/workspace-lifecycle-commands'
+import { WORKTREE_REVIEW_BASE_METHODS } from './worktree-review-base-methods'
 import { WORKTREE_SLEEP_METHOD } from './worktree-sleep-method'
 import { WORKTREE_SHOW_METHOD } from './worktree-show-method'
 import { WORKTREE_SET_METHOD } from './worktree-set-method'
@@ -183,34 +182,7 @@ export const WORKTREE_METHODS = [
     handler: async (params, { runtime }) =>
       runtime.persistManagedWorktreeSortOrder(params.orderedIds, params.hostIds)
   }),
-  defineMethod({
-    name: 'worktree.resolvePrBase',
-    ...notShared('workspace'),
-    params: WorktreeResolvePrBase,
-    handler: async (params, { runtime }) =>
-      runtime.resolveManagedPrBase({
-        repoSelector: params.repo,
-        prNumber: params.prNumber,
-        headRefName: params.headRefName,
-        baseRefName: params.baseRefName,
-        isCrossRepository: params.isCrossRepository,
-        wakeWslDistro: params.wakeWslDistro
-      })
-  }),
-  defineMethod({
-    name: 'worktree.resolveMrBase',
-    ...notShared('workspace'),
-    params: WorktreeResolveMrBase,
-    handler: async (params, { runtime }) =>
-      runtime.resolveManagedMrBase({
-        repoSelector: params.repo,
-        mrIid: params.mrIid,
-        sourceBranch: params.sourceBranch,
-        targetBranch: params.targetBranch,
-        isCrossRepository: params.isCrossRepository,
-        wakeWslDistro: params.wakeWslDistro
-      })
-  }),
+  ...WORKTREE_REVIEW_BASE_METHODS,
   defineMethod({
     name: 'worktree.rm',
     ...notShared('workspace'),
