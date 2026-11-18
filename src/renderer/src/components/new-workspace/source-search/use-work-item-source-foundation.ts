@@ -30,6 +30,13 @@ import type {
   RepoBackedSearchTarget
 } from '../name-field/smart-workspace-name-field-model'
 
+function repoSourceContext(
+  provider: 'github' | 'gitlab' | 'gitea',
+  repo: Parameters<typeof buildTaskSourceContextFromRepo>[0]['repo']
+): ReturnType<typeof buildTaskSourceContextFromRepo> {
+  return buildTaskSourceContextFromRepo({ provider, projectId: repo.id, repo })
+}
+
 export function useWorkItemSourceFoundation(props: NormalizedWorkItemSourceSearchProps) {
   const {
     repos,
@@ -125,19 +132,12 @@ export function useWorkItemSourceFoundation(props: NormalizedWorkItemSourceSearc
         githubSourceContext:
           repo.id === selectedRepo?.id && githubSourceContext?.provider === 'github'
             ? githubSourceContext
-            : buildTaskSourceContextFromRepo({
-                provider: 'github',
-                projectId: repo.id,
-                repo
-              }),
+            : repoSourceContext('github', repo),
+        giteaSourceContext: repoSourceContext('gitea', repo),
         gitlabSourceContext:
           repo.id === selectedRepo?.id && gitlabSourceContext?.provider === 'gitlab'
             ? gitlabSourceContext
-            : buildTaskSourceContextFromRepo({
-                provider: 'gitlab',
-                projectId: repo.id,
-                repo
-              })
+            : repoSourceContext('gitlab', repo)
       })),
     [githubSourceContext, gitlabSourceContext, repoBackedSearchRepos, selectedRepo]
   )
@@ -291,6 +291,7 @@ export function useWorkItemSourceFoundation(props: NormalizedWorkItemSourceSearc
     selectedRepo,
     githubSourceContext,
     gitlabSourceContext,
+    giteaEnabled: props.giteaEnabled === true,
     repoBackedSearchTargets,
     linearSourceContext,
     jiraConnectionStatus,
