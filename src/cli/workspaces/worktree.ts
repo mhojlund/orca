@@ -59,6 +59,7 @@ import {
   readWorktreeCreateRetryRequestFlag
 } from './worktree-create-idempotency'
 import { assertGitLabLinkFlagProjectsMatch } from './worktree-gitlab-link-context'
+import { buildGiteaIssueSetFields, mergeGiteaIssueIntoLinkedItems } from './worktree-gitea-link'
 import {
   assertReferenceWritesSupported,
   getCreateReferenceInputs,
@@ -155,9 +156,10 @@ export const WORKTREE_HANDLERS: Record<string, CommandHandler> = {
       ? { repo: `id:${cwdContext.repoId}` }
       : await getCreateRepoTarget(flags, undefined, client, explicitParentWorkspace)
     await assertGitLabLinkFlagProjectsMatch(flags, client, repoTarget)
-    const linkedItems = referenceInputs
-      ? await resolveReferenceInputs(context, referenceInputs)
-      : undefined
+    const linkedItems = mergeGiteaIssueIntoLinkedItems(
+      flags,
+      referenceInputs ? await resolveReferenceInputs(context, referenceInputs) : undefined
+    )
     if (linkedItems) {
       await assertReferenceWritesSupported(client)
     }
@@ -233,6 +235,7 @@ export const WORKTREE_HANDLERS: Record<string, CommandHandler> = {
       displayName: getOptionalStringFlagAllowingEmpty(flags, 'display-name'),
       ...reviewLinks,
       ...linearIssueLink,
+      ...(await buildGiteaIssueSetFields(client, worktree, flags)),
       // An explicit empty value clears the stored comment.
       comment: getOptionalStringFlagAllowingEmpty(flags, 'comment'),
       workspaceStatus: getOptionalStringFlag(flags, 'workspace-status'),
