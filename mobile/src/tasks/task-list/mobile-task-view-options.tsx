@@ -7,6 +7,7 @@ import { JIRA_FILTER_LABELS } from '../providers/jira/mobile-jira-issue-filters'
 export const PROVIDER_LABELS: Record<TaskProvider, string> = {
   github: 'GitHub',
   gitlab: 'GitLab',
+  gitea: 'Gitea',
   linear: 'Linear',
   jira: 'Jira'
 }
@@ -17,6 +18,8 @@ export function providerEmptyLabel(t: Translate, provider: TaskProvider): string
       return t('tasks.taskViewOptions.noGitHubTasks', 'No GitHub tasks')
     case 'gitlab':
       return t('tasks.taskViewOptions.noGitLabTasks', 'No GitLab tasks')
+    case 'gitea':
+      return t('tasks.taskViewOptions.noGiteaTasks', 'No Gitea tasks')
     case 'linear':
       return t('tasks.taskViewOptions.noLinearTasks', 'No Linear tasks')
     case 'jira':
