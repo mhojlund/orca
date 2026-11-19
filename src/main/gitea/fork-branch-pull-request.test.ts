@@ -9,6 +9,8 @@ vi.mock('../github/client/lookup/tracked-upstream-branch', () => ({ getReviewBra
 vi.mock('./repository-ref', async (importOriginal) => ({
   ...(await importOriginal<typeof RepositoryRef>()),
   getGiteaRepoRef: async () => ({
+    host: 'gitea.example',
+    webBaseUrl: 'https://gitea.example',
     owner: 'team',
     repo: 'repo',
     apiBaseUrl: 'https://gitea.example/api/v1'
