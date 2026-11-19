@@ -144,6 +144,7 @@ function ComposerDialogHarness({
         selectedRepoProjectId={repo.id}
         onSmartGitHubItemSelect={() => {}}
         onSmartGitLabItemSelect={() => {}}
+        onSmartGiteaItemSelect={() => {}}
         onSmartBranchSelect={() => {}}
         onSmartLinearIssueSelect={() => {}}
         smartNameSelection={null}
