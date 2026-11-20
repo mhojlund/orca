@@ -3,13 +3,13 @@ import {
   WorktreeResolveMrBase,
   WorktreeResolvePrBase
 } from '../../../../../shared/rpc-contract/workspaces/worktree-params'
-import { defineMethod } from '../../core'
+import { defineMethod, notShared } from '../../core'
 
 /** Resolve the git start point (base branch, push target) for creating a workspace from a review. */
 export const WORKTREE_REVIEW_BASE_METHODS = [
   defineMethod({
     name: 'worktree.resolvePrBase',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: WorktreeResolvePrBase,
     handler: async (params, { runtime }) =>
       runtime.resolveManagedPrBase({
@@ -23,7 +23,7 @@ export const WORKTREE_REVIEW_BASE_METHODS = [
   }),
   defineMethod({
     name: 'worktree.resolveMrBase',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: WorktreeResolveMrBase,
     handler: async (params, { runtime }) =>
       runtime.resolveManagedMrBase({
@@ -37,7 +37,7 @@ export const WORKTREE_REVIEW_BASE_METHODS = [
   }),
   defineMethod({
     name: 'worktree.resolveGiteaPrBase',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: WorktreeResolveGiteaPrBase,
     handler: async (params, { runtime }) =>
       runtime.resolveManagedGiteaPrBase({
