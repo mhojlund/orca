@@ -21,6 +21,7 @@ import {
   redactedMobilePushNotificationId,
   type MobilePushDeliveryMode
 } from './mobile-push-delivery-policy'
+import { brandText } from '../../../shared/app-lifecycle/identity/app-brand'
 
 import {
   dropDeadPushRegistrations,
@@ -185,7 +186,7 @@ export class PushDispatcher {
           notificationEpoch: target.notificationEpoch,
           source: 'agent-task-complete',
           agentState: null,
-          title: 'Orca',
+          title: brandText('Orca'),
           body: '',
           sound: false
         }
