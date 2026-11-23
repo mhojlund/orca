@@ -135,7 +135,8 @@ async function flushMicrotasks(): Promise<void> {
   await Promise.resolve()
 }
 
-describe('telemetry client live teamPolicy.disableTelemetry sync', () => {
+// ast-grep-ignore: test-skip-needs-quarantine -- Orca RS fork: TELEMETRY_ENABLED is permanently false, so the PostHog transport this exercises never starts.
+describe.skip('telemetry client live teamPolicy.disableTelemetry sync', () => {
   beforeEach(() => {
     vi.resetModules()
     fakeInstances.length = 0
