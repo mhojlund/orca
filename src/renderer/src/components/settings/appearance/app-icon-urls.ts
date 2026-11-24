@@ -1,4 +1,5 @@
 import classicIconUrl from '../../../../../../resources/icon.png?url'
+import classicRsIconUrl from '../../../../../../resources/icon-rs.png?url'
 import watercolorIconUrl from '../../../assets/app-icons/orca-watercolor-preview.webp?url'
 import blueIconUrl from '../../../assets/app-icons/orca-blue-preview.webp?url'
 import {
@@ -8,8 +9,11 @@ import {
   type BuiltInAppIconId
 } from '../../../../../shared/app-lifecycle/identity/app-icon'
 
+const FLAVOR_CLASSIC_ICON_URLS: Readonly<Record<string, string>> = { rs: classicRsIconUrl }
+const flavorId = typeof window === 'undefined' ? null : window.api?.platform?.get().appFlavorId
+
 export const APP_ICON_URLS = {
-  classic: classicIconUrl,
+  classic: (flavorId && FLAVOR_CLASSIC_ICON_URLS[flavorId]) || classicIconUrl,
   watercolor: watercolorIconUrl,
   blue: blueIconUrl
 } satisfies Record<BuiltInAppIconId, string>
