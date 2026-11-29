@@ -16,7 +16,9 @@ Packaging requires the targets in `ORCAD_TEMPLATE_TARGETS` (`src/shared/node-run
 darwin-arm64, darwin-x64, linux-x64-glibc and win32-x64. Linux arm64/musl and Windows arm64 hosts are not
 served by this fork. Restore the full list there to ship the other four.
 
-Native prebuilds must be built on their own platform, except macOS, which cross-compiles either arch.
+Native prebuilds must be built on their own platform, except macOS, which cross-compiles either arch.  
+The Linux and Windows builds run on other machines, which are specified at the time of build (host, access method,  
+and checkout location). Ask for those details before starting steps 2 and 3; never assume them. Make sure that any pre-existing checkouts on those machines are on the same commit as the one on this machine. Also update tags from the origin.
 
 1. **Mac** (`pnpm run build:orcad-prebuilds -- --slot=<slot>`, once per slot):
    - `darwin-arm64` and `darwin-x64` (the x64 slot is cross-compiled).
