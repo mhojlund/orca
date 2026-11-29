@@ -10,5 +10,5 @@ export function brandText(text: string): string {
   if (!brandName || text.includes(brandName)) {
     return text
   }
-  return text.replace(/\bOrca\b/g, brandName)
+  return text.replace(/\bOrca\b|\bORCA\b/g, brandName)
 }
