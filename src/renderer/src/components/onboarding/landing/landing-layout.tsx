@@ -1,7 +1,10 @@
 import { ShortcutKeyCombo } from '../../ui/ShortcutKeyCombo'
 import type { ShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import logo from '../../../../../../resources/logo.svg'
+import classicRsIconUrl from '../../../../../../resources/icon-rs.png?url'
 import { useTranslate } from '@/i18n/use-translate'
+
+const FLAVOR_APP_ICON_URLS: Readonly<Record<string, string>> = { rs: classicRsIconUrl }
 
 export type LandingShortcutItem = {
   id: string
@@ -12,21 +15,35 @@ export type LandingShortcutItem = {
 export const LANDING_ACTION_BUTTON_CLASS =
   'inline-flex items-center gap-1.5 bg-secondary/70 border border-border/80 text-foreground font-medium text-sm px-4 py-2 rounded-md cursor-pointer hover:bg-accent transition-colors'
 
+// Flavor builds swap the stock logo for their app icon (e.g. the R-badged Orca RS icon).
+const flavorAppIconUrl: string | null = (() => {
+  const flavorId = typeof window === 'undefined' ? null : window.api?.platform?.get().appFlavorId
+  return (flavorId && FLAVOR_APP_ICON_URLS[flavorId]) || null
+})()
+
 export function LandingBrand(): React.JSX.Element {
   const t = useTranslate()
   return (
     <>
-      <div
-        className="flex items-center justify-center size-20 rounded-2xl border border-border/80 shadow-lg shadow-black/40"
-        style={{ backgroundColor: '#12181e' }}
-      >
+      {flavorAppIconUrl ? (
         <img
-          src={logo}
+          src={flavorAppIconUrl}
           alt={t('auto.components.Landing.520304a067', 'Orca logo')}
-          className="size-12"
+          className="size-20 rounded-2xl shadow-lg shadow-black/40"
         />
-      </div>
-      <h1 className="text-4xl font-bold text-foreground tracking-tight">
+      ) : (
+        <div
+          className="flex items-center justify-center size-20 rounded-2xl border border-border/80 shadow-lg shadow-black/40"
+          style={{ backgroundColor: '#12181e' }}
+        >
+          <img
+            src={logo}
+            alt={t('auto.components.Landing.520304a067', 'Orca logo')}
+            className="size-12"
+          />
+        </div>
+      )}
+      <h1 className="text-4xl font-bold uppercase text-foreground tracking-tight">
         {t('auto.components.Landing.6ca6ff404e', 'ORCA')}
       </h1>
     </>
