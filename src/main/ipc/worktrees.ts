@@ -26,6 +26,7 @@ const WORKTREE_CREATE_CHANNELS = [
 const WORKTREE_PREFETCH_CHANNELS = ['worktrees:prefetchCreateBase'] as const
 const WORKTREE_REVIEW_BASE_CHANNELS = [
   'worktrees:resolvePrBase',
+  'worktrees:resolveGiteaPrBase',
   'worktrees:resolveMrBase'
 ] as const
 const WORKTREE_REMOVAL_CHANNELS = ['worktrees:previewNestedRemoval', 'worktrees:remove'] as const
