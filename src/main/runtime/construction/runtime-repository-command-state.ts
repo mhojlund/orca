@@ -21,6 +21,7 @@ import {
   LazyRuntimeGitHubReviewMutationCommands,
   LazyRuntimeGitHubReviewQueryCommands
 } from '../integrations/github/lazy-runtime-github-review-commands'
+import { RuntimeGiteaWorkItemCommands } from '../integrations/gitea/runtime-gitea-work-item-commands'
 import { ClientHostedBrowserRowPublisher } from '../browser/client-pages/client-hosted-browser-row-publication'
 import { getRuntimeBrowserPageRegistry } from '../browser/client-pages/runtime-browser-page-registry'
 import { getBrowserHostLeaseRegistry } from '../browser-host/leases/browser-host-lease-registry-instance'
@@ -33,6 +34,7 @@ import {
 import { OrcaRuntimeWithFileCommands } from './runtime-file-command-state'
 import { getWorktreeCreatePrefetchGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
 import { projectGroupHookOwner } from '../../../shared/workspace-setup/hooks/workspace-hook-owner'
+import type { RuntimeReviewCommandOwners } from './runtime-review-command-surface'
 
 export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithFileCommands {
   protected readonly gitCommands = new RuntimeGitCommands({
@@ -176,6 +178,11 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
 
   protected readonly gitHubProjectCommands = new LazyRuntimeGitHubProjectCommands()
 
+  protected readonly giteaWorkItemCommands = new RuntimeGiteaWorkItemCommands({
+    resolveRepo: (selector) => this.resolveRepoSelector(selector),
+    getLocalGitArgs: (repo) => this.getLocalGitExecutionOptionArgs(repo)
+  })
+
   protected readonly repositoryHooks = new LazyRuntimeRepositoryHooksCommands({
     resolveRepo: (selector) => this.resolveRepoSelector(selector),
     resolveProjectGroupOwner: (groupId) => {
@@ -214,4 +221,17 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
   })
 
   protected readonly persistedClientHostedBrowserWorktreeIds = new Set<string>()
+
+  /** Owners whose commands the review RPC surface binds onto the runtime. */
+  protected reviewCommandOwners(): RuntimeReviewCommandOwners {
+    return {
+      gitLabQueries: this.gitLabQueryCommands,
+      gitLabMutations: this.gitLabMutationCommands,
+      gitHubReviewQueries: this.gitHubReviewQueries,
+      gitHubReviewMutations: this.gitHubReviewMutations,
+      gitHubIssueComments: this.gitHubIssueComments,
+      gitHubProjects: this.gitHubProjectCommands,
+      giteaWorkItems: this.giteaWorkItemCommands
+    }
+  }
 }

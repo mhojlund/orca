@@ -37,6 +37,22 @@ export const GITEA_INSTANCE_IPC_CHANNELS = [
   'gitea:instances:status'
 ] as const
 
+export const GITEA_WORK_ITEM_IPC_CHANNELS = [
+  'gitea:addIssueComment',
+  'gitea:countWorkItems',
+  'gitea:createIssue',
+  'gitea:issue',
+  'gitea:listAssignableUsers',
+  'gitea:listLabels',
+  'gitea:listWorkItems',
+  'gitea:notifyWorkItemMutated',
+  'gitea:updateIssue',
+  'gitea:uploadImage',
+  'gitea:workItem',
+  'gitea:workItemByOwnerRepo',
+  'gitea:workItemDetails'
+] as const
+
 export const EXPORT_IPC_CHANNELS = ['export:html-to-pdf'] as const
 export const FEEDBACK_IPC_CHANNELS = ['feedback:submit'] as const
 export const LINK_PREVIEW_IPC_CHANNELS = ['linkPreview:get'] as const
@@ -53,6 +69,11 @@ export function registerLazyRareIpcHandlers(store: Store): void {
   registerLazyIpcHandleGroup(GITEA_INSTANCE_IPC_CHANNELS, async (ipc) => {
     const { registerGiteaInstanceHandlers } = await import('../source-control/gitea-instances')
     registerGiteaInstanceHandlers(ipc)
+  })
+  registerLazyIpcHandleGroup(GITEA_WORK_ITEM_IPC_CHANNELS, async (ipc) => {
+    const { registerGiteaWorkItemHandlers } =
+      await import('../source-control/gitea-work-item-handlers')
+    registerGiteaWorkItemHandlers(store, ipc)
   })
   registerLazyIpcHandleGroup(FEEDBACK_IPC_CHANNELS, async (ipc) => {
     const { registerFeedbackHandlers } = await import('../feedback/feedback')
