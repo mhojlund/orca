@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Sync fork main with upstream, rebase the stacked gitea/1..5 PR branches, refresh `custom`.
+# Also mirrors upstream tags to origin (new ones only).
 # Usage: fork-sync.sh [--no-check] [--no-push]
 # Run from any worktree of the repo with a clean tree. On a conflict, resolve, `git rebase --continue`, rerun.
 set -euo pipefail
@@ -26,6 +27,13 @@ if ! git merge-base --is-ancestor main upstream/main; then echo "main has diverg
 main_wt=$(git worktree list --porcelain | awk '/^worktree /{w=$2} /^branch refs\/heads\/main$/{print w}')
 if [ -n "$main_wt" ]; then git -C "$main_wt" merge -q --ff-only upstream/main; else git update-ref refs/heads/main upstream/main; fi
 [ "$PUSH" = 1 ] && git push -q origin main
+
+# The RS build versions itself from the highest vX.Y.Z tag on origin, so origin must carry upstream's tags (new ones only, never overwritten).
+git fetch -q upstream 'refs/tags/*:refs/tags/*' || echo "warning: some upstream tags could not be fetched (a local tag differs); continuing"
+if [ "$PUSH" = 1 ]; then
+  missing=$(comm -13 <(git ls-remote --tags --refs origin | awk '{print $2}' | sort) <(git for-each-ref --format='%(refname)' refs/tags | sort) | awk '{print $1":"$1}')
+  [ -z "$missing" ] || echo "$missing" | xargs git push -q origin
+fi
 
 # Old tips are remembered across an interrupted run so later branches still know their old base.
 if [ ! -f "$STATE" ]; then for b in "${STACK[@]}"; do echo "$b $(git rev-parse "$b")"; done > "$STATE"; fi

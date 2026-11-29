@@ -26,7 +26,7 @@ Run from any worktree of the repo with a clean tree:
 /home/developer/orca/fork-sync.sh --no-push    # do everything locally
 ```
 
-The script: fetches `upstream`, fast-forwards `main` (in whichever worktree has it checked out) and pushes it, rebases each stack branch with `git rebase --onto <new previous> <old previous tip>`, runs `pnpm check:changed` per branch (base = previous branch, `ORCA_*` env vars stripped), moves `custom` to the top, and pushes the stack and `custom` with `--force-with-lease`.
+The script: fetches `upstream`, fast-forwards `main` (in whichever worktree has it checked out) and pushes it, fetches upstream's tags and pushes the ones `origin` lacks (never overwriting any), rebases each stack branch with `git rebase --onto <new previous> <old previous tip>`, runs `pnpm check:changed` per branch (base = previous branch, `ORCA_*` env vars stripped), moves `custom` to the top, and pushes the stack and `custom` with `--force-with-lease`.
 
 Old branch tips are saved in `<git-dir>/fork-sync-state` during a run so an interrupted run can resume. It is deleted on success.
 
@@ -42,6 +42,7 @@ Conflicts usually land in `package.json` (`build:mac*` scripts), `config/electro
 
 Script caveats:
 
+- Tags: the Orca RS build reads the highest stable `vX.Y.Z` tag from `origin` (`git ls-remote`), not from local tags, and names the app `<tag>-rs`. Stale tags on `origin` mean a wrong version, so the script mirrors upstream's tags there. Check with `git ls-remote --tags --refs --sort=-v:refname origin 'v*' | head -1` before building.
 - The path above is the Linux checkout. On another machine run the copy from `origin/fork-tools` (`git show origin/fork-tools:fork-sync.sh > <file>; chmod +x`) from inside the repo.
 - It needs local branches for the whole stack and `custom`. If they only exist as `origin/*`, first run `git branch --track <name> origin/<name>` for each.
 - It fetches `upstream` on every run. If upstream moves between an interrupted run and the rerun, a stack branch you already fixed by hand is no longer on `main`, and the script replays its whole old history (hundreds of commits, bogus conflicts). If a rebase reports far more commits than the stack has, `git rebase --abort`, then rebase the stack by hand: `git rebase --onto <new previous> <old previous tip> <branch>`, bottom to top, using the tips in `<git-dir>/fork-sync-state`. Run `check:changed` per branch, then push as the script would.
