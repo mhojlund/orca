@@ -13,6 +13,7 @@ Instructions for an agent session asked to "sync the fork", "rebase the PRs", or
   4. `gitea/4-tasks-source`
   5. `gitea/5-cli`
 - `custom` is the long-lived branch to build and run from: it always equals the top of the stack (`gitea/5-cli`), i.e. `main` plus all five PRs.
+- `custom-build` is the Orca RS build flavor, stacked on top of `custom` (not part of the script's stack). Rebase it after every sync.
 - `git rerere` is enabled (shared repo config), so repeated conflict resolutions replay automatically.
 
 ## Routine
@@ -28,6 +29,16 @@ Run from any worktree of the repo with a clean tree:
 The script: fetches `upstream`, fast-forwards `main` (in whichever worktree has it checked out) and pushes it, rebases each stack branch with `git rebase --onto <new previous> <old previous tip>`, runs `pnpm check:changed` per branch (base = previous branch, `ORCA_*` env vars stripped), moves `custom` to the top, and pushes the stack and `custom` with `--force-with-lease`.
 
 Old branch tips are saved in `<git-dir>/fork-sync-state` during a run so an interrupted run can resume. It is deleted on success.
+
+After the script finishes, rebase `custom-build` onto the new `custom`. Use the old `custom` tip (the `origin/custom` value before the sync) as the base so only its own commits replay:
+
+```bash
+git rebase --onto custom <old custom tip> custom-build
+pnpm check:changed   # ORCA_CODE_QUALITY_BASE=custom, ORCA_* env vars stripped
+git push --force-with-lease origin custom-build
+```
+
+Conflicts usually land in `package.json` (`build:mac*` scripts), `config/electron-builder.config.cjs` and `AppIconSelector.tsx`. Take upstream's version and re-apply only the Orca RS lines (`build:icons:rs`, `build:mac:rs`, the flavor `artifactName`/`publish: null`, the `icon-rs.png` import).
 
 ## When it stops
 
@@ -47,8 +58,8 @@ Old branch tips are saved in `<git-dir>/fork-sync-state` during a run so an inte
 - Follow the repo's `AGENTS.md` (run `pnpm check:changed` once per branch before pushing; never `--no-verify`; no unnecessary tests or comments).
 - Keep each PR a separate commit series. Do not squash the stack and do not merge `upstream/main` into any branch; always rebase.
 - Fold fixes into the commit that owns them so each PR stays reviewable on its own.
-- Force-pushing the stack branches and `custom` is expected here (own fork, `--force-with-lease`). Never force-push `main`.
-- Report at the end: new `main` SHA, whether conflicts occurred, which checks failed or were skipped, and the PR mergeable state (`gh pr list -R mhojlund/orca`; note `gh` without `-R` targets upstream).
+- Force-pushing the stack branches, `custom` and `custom-build` is expected here (own fork, `--force-with-lease`). Never force-push `main`.
+- Report at the end: new `main` SHA, whether `custom-build` was rebased, whether conflicts occurred, which checks failed or were skipped, and the PR mergeable state (`gh pr list -R mhojlund/orca`; note `gh` without `-R` targets upstream).
 
 ## If upstream rejects or ignores the PRs
 
