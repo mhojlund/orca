@@ -40,6 +40,12 @@ git push --force-with-lease origin custom-build
 
 Conflicts usually land in `package.json` (`build:mac*` scripts), `config/electron-builder.config.cjs` and `AppIconSelector.tsx`. Take upstream's version and re-apply only the Orca RS lines (`build:icons:rs`, `build:mac:rs`, the flavor `artifactName`/`publish: null`, the `icon-rs.png` import).
 
+Script caveats:
+
+- The path above is the Linux checkout. On another machine run the copy from `origin/fork-tools` (`git show origin/fork-tools:fork-sync.sh > <file>; chmod +x`) from inside the repo.
+- It needs local branches for the whole stack and `custom`. If they only exist as `origin/*`, first run `git branch --track <name> origin/<name>` for each.
+- It fetches `upstream` on every run. If upstream moves between an interrupted run and the rerun, a stack branch you already fixed by hand is no longer on `main`, and the script replays its whole old history (hundreds of commits, bogus conflicts). If a rebase reports far more commits than the stack has, `git rebase --abort`, then rebase the stack by hand: `git rebase --onto <new previous> <old previous tip> <branch>`, bottom to top, using the tips in `<git-dir>/fork-sync-state`. Run `check:changed` per branch, then push as the script would.
+
 ## When it stops
 
 - **Conflict during rebase:** the script names the branch. Resolve the files, `git add`, `GIT_EDITOR=true git rebase --continue`, then rerun the script. Do not run `git rebase --abort` and then rerun without thinking: the state file still holds the old tips, which is what you want, but check `git status` first.
