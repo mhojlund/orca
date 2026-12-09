@@ -15,28 +15,16 @@ import {
   type HostedReviewExecutionOptions
 } from '../source-control/hosted-review-git-options'
 import { requestJsonAtBase, type GiteaRequestOptions } from './api-request'
-import {
-  getGiteaAuthConfig,
-  giteaApiBaseUrlForRepo,
-  giteaAuthHeadersForBaseUrl,
-  normalizeGiteaApiBaseUrl
-} from './auth-config'
+import { giteaAuthHeadersForBaseUrl, normalizeGiteaApiBaseUrl } from './auth-config'
+import { resolveGiteaRequestAuth, type GiteaRequestAuth } from './instances/gitea-auth-resolution'
 
 export { giteaAuthHeadersForBaseUrl, normalizeGiteaApiBaseUrl }
+export { getGiteaAuthStatus, type GiteaAuthStatus } from './auth-status'
 
 // Forgejo may spend several seconds loading reviewers for one pulls page.
 const PULL_REQUEST_LIST_TIMEOUT_MS = 15_000
 const PULL_REQUEST_PAGE_LIMIT = 50
 const MAX_PULL_REQUEST_PAGES = 5
-
-export type GiteaAuthStatus = {
-  configured: boolean
-  authenticated: boolean
-  account: string | null
-  baseUrl: string | null
-  baseUrlFromEnv?: boolean
-  tokenConfigured: boolean
-}
 
 type BranchLookupOptions = HostedReviewExecutionOptions & { creationBaseBranch?: string }
 
@@ -44,13 +32,17 @@ function encodedRepoPath(repo: GiteaRepoRef): string {
   return `${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}`
 }
 
-function giteaPullRequestScanKey(repo: GiteaRepoRef, baseUrl?: string): string {
-  return `${baseUrl ?? giteaApiBaseUrlForRepo(repo)}/${encodedRepoPath(repo)}`
+function configuredAuth(repo: GiteaRepoRef): Promise<GiteaRequestAuth> {
+  return resolveGiteaRequestAuth(repo)
+}
+
+function giteaPullRequestScanKey(auth: GiteaRequestAuth, repo: GiteaRepoRef): string {
+  return `${auth.apiBaseUrl}/${encodedRepoPath(repo)}`
 }
 
 /** Invalidate after creation so card refreshes cannot reuse a cached miss. */
-export function invalidateGiteaPullRequestScanForRepo(repo: GiteaRepoRef): void {
-  const repoKey = giteaPullRequestScanKey(repo)
+export async function invalidateGiteaPullRequestScanForRepo(repo: GiteaRepoRef): Promise<void> {
+  const repoKey = giteaPullRequestScanKey(await configuredAuth(repo), repo)
   invalidateGiteaPullRequestScan(repoKey)
   invalidateGiteaPullRequestScan(`${repoKey}::strict`)
 }
@@ -63,7 +55,7 @@ async function getCommitStatus(
     return 'neutral'
   }
   const data = await requestJsonAtBase<RawGiteaCombinedStatus>(
-    giteaApiBaseUrlForRepo(repo),
+    await configuredAuth(repo),
     `/repos/${encodedRepoPath(repo)}/commits/${encodeURIComponent(headSha)}/status`
   )
   return deriveGiteaCommitStatus(data)
@@ -78,12 +70,12 @@ async function normalizePullRequest(
 }
 
 async function readPullRequests(
-  baseUrl: string,
+  auth: GiteaRequestAuth,
   pullsPath: string,
   searchParams: NonNullable<GiteaRequestOptions['searchParams']>
 ): Promise<RawGiteaPullRequest[]> {
   const list = await requestJsonAtBase<RawGiteaPullRequest[]>(
-    baseUrl,
+    auth,
     pullsPath,
     { searchParams, timeoutMs: PULL_REQUEST_LIST_TIMEOUT_MS },
     true
@@ -95,11 +87,11 @@ async function readPullRequests(
 }
 
 async function findPullRequestByHead(
-  baseUrl: string,
+  auth: GiteaRequestAuth,
   pullsPath: string,
   branch: string
 ): Promise<RawGiteaPullRequest | null | undefined> {
-  const list = await readPullRequests(baseUrl, pullsPath, {
+  const list = await readPullRequests(auth, pullsPath, {
     head: branch,
     state: 'all',
     sort: 'recentupdate',
@@ -108,50 +100,6 @@ async function findPullRequestByHead(
   // Servers without the filter ignore `head`. An empty list is authoritative either way.
   const first = list[0]
   return first === undefined ? null : matchesBranch(first, branch) ? first : undefined
-}
-
-export async function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
-  const config = getGiteaAuthConfig()
-  const tokenConfigured = config.token !== null
-  const baseUrlFromEnv = config.apiBaseUrlFromEnv === true
-  if (!config.apiBaseUrl) {
-    return {
-      configured: false,
-      authenticated: false,
-      account: null,
-      baseUrl: null,
-      baseUrlFromEnv,
-      tokenConfigured
-    }
-  }
-
-  if (!tokenConfigured) {
-    const version = await requestJsonAtBase<{ version?: string }>(config.apiBaseUrl, '/version', {
-      timeoutMs: 4000
-    })
-    return {
-      configured: version !== null,
-      authenticated: false,
-      account: null,
-      baseUrl: config.apiBaseUrl,
-      baseUrlFromEnv,
-      tokenConfigured
-    }
-  }
-
-  const user = await requestJsonAtBase<{
-    login?: string | null
-    username?: string | null
-    full_name?: string | null
-  }>(config.apiBaseUrl, '/user', { timeoutMs: 4000 })
-  return {
-    configured: true,
-    authenticated: user !== null,
-    account: user?.login ?? user?.username ?? user?.full_name ?? null,
-    baseUrl: config.apiBaseUrl,
-    baseUrlFromEnv,
-    tokenConfigured
-  }
 }
 
 export async function getGiteaPullRequest(
@@ -169,7 +117,7 @@ export async function getGiteaPullRequest(
     return null
   }
   const raw = await requestJsonAtBase<RawGiteaPullRequest>(
-    giteaApiBaseUrlForRepo(repo),
+    await configuredAuth(repo),
     `/repos/${encodedRepoPath(repo)}/pulls/${encodeURIComponent(String(prNumber))}`
   )
   return raw ? normalizePullRequest(repo, raw) : null
@@ -201,8 +149,8 @@ export async function getGiteaPullRequestForBranch(
     return null
   }
 
-  // Snapshot the base once so a Settings change cannot mix lookups across servers.
-  const apiBase = giteaApiBaseUrlForRepo(repo)
+  // Snapshot auth once so a Settings change cannot mix lookups across servers.
+  const auth = await configuredAuth(repo)
   const pullsPath = `/repos/${encodedRepoPath(repo)}/pulls`
   const findOwned = (pulls: readonly RawGiteaPullRequest[]) =>
     findOwnedBranchPullRequest(pulls, {
@@ -214,11 +162,11 @@ export async function getGiteaPullRequestForBranch(
     })
   const byHead =
     creationBase && branchName
-      ? await findPullRequestByHead(apiBase, pullsPath, branchName)
+      ? await findPullRequestByHead(auth, pullsPath, branchName)
       : undefined
   // A stranger's fork PR can hide this branch's own one behind the one-item limit.
   const direct = byHead ? await findOwned([byHead]) : byHead
-  const scanKey = giteaPullRequestScanKey(repo, apiBase)
+  const scanKey = giteaPullRequestScanKey(auth, repo)
   const scan =
     branchName && direct === undefined
       ? await scanGiteaPullRequests(
@@ -226,7 +174,7 @@ export async function getGiteaPullRequestForBranch(
           throwOnFailure ? `${scanKey}::strict` : scanKey,
           (page) =>
             requestJsonAtBase<RawGiteaPullRequest[]>(
-              apiBase,
+              auth,
               pullsPath,
               {
                 searchParams: {
@@ -267,7 +215,7 @@ export async function getGiteaPullRequestForBranch(
 
   if (typeof linkedPRNumber === 'number') {
     const linked = await requestJsonAtBase<RawGiteaPullRequest>(
-      apiBase,
+      auth,
       `${pullsPath}/${encodeURIComponent(String(linkedPRNumber))}`,
       { allowNotFound: true },
       throwOnFailure
@@ -280,14 +228,14 @@ export async function getGiteaPullRequestForBranch(
     // Qualify the source to use the exact route even for branches named `files` or `reviews`.
     const head = encodeURIComponent(`${repo.owner}:${branchName}`)
     const exact = await requestJsonAtBase<RawGiteaPullRequest>(
-      apiBase,
+      auth,
       `${pullsPath}/${encodeURIComponent(creationBase)}/${head}`,
       { allowNotFound: 'api' },
       true
     )
     if (exact === null) {
       // The server can mask a permissions failure as a 404. Recheck access to the same pulls API.
-      await readPullRequests(apiBase, pullsPath, { limit: 1 })
+      await readPullRequests(auth, pullsPath, { limit: 1 })
       return null
     }
     const review = await normalizePullRequest(repo, exact)

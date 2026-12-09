@@ -1,5 +1,5 @@
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
-import { getGiteaAuthConfig, giteaAuthHeadersForBaseUrl } from './auth-config'
+import type { GiteaRequestAuth } from './instances/gitea-auth-resolution'
 
 const REQUEST_TIMEOUT_MS = 5000
 
@@ -25,18 +25,17 @@ function apiUrl(
 }
 
 export async function requestJsonAtBase<T>(
-  baseUrl: string,
+  auth: GiteaRequestAuth,
   path: string,
   options: GiteaRequestOptions = {},
   // Creation needs transport/auth failures distinguished from confirmed absence.
   throwOnFailure = false
 ): Promise<T | null> {
-  const config = getGiteaAuthConfig()
   try {
-    const response = await fetch(apiUrl(baseUrl, path, options.searchParams), {
+    const response = await fetch(apiUrl(auth.apiBaseUrl, path, options.searchParams), {
       headers: {
         Accept: 'application/json',
-        ...giteaAuthHeadersForBaseUrl(baseUrl, config)
+        ...auth.headers
       },
       signal: AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS)
     })

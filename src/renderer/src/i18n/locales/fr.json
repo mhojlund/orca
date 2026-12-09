@@ -2079,8 +2079,6 @@
     },
     "integrations": {
       "gitea": {
-        "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> est défini. Saisissez l’URL de votre serveur Gitea ci-dessous (ou définissez <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>) pour qu’Orca envoie votre jeton uniquement à votre hôte Gitea.",
-        "configureServerUrlMessage": "Les dépôts publics sont détectés à partir de leur dépôt distant Git. Pour les dépôts privés, définissez <tokenEnv>{{tokenEnv}}</tokenEnv> et saisissez l’URL de votre serveur Gitea ci-dessous (ou définissez <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>).",
         "invalidServerUrl": "Saisissez une URL de serveur Gitea valide commençant par http:// ou https://.",
         "serverUrlPlaceholder": "https://git.company.com",
         "serverUrlLabel": "URL du serveur Gitea",
@@ -11946,7 +11944,6 @@
             "8c568d761c": "pull request",
             "33180e8c10": "auto-hébergé",
             "129fc59aa8": "gitea",
-            "d0d019dc29": "Authentification Gitea via des variables d'environnement de jeton API.",
             "03a7b275be": "ado",
             "ed63380247": "azure repos",
             "b38b5d27f1": "azure devops",
@@ -12927,11 +12924,7 @@
                 "cards": {
                   "793a06e899": "Revérifier",
                   "1a9475dace": "En savoir plus",
-                  "19fb419c12": "Les identifiants Gitea sont configurés mais l'authentification a échoué. Vérifiez le token, l'URL de base de l'API et les permissions du dépôt, puis redémarrez Orca si les variables d'environnement ont changé.",
                   "0613928cb3": "Le statut de Gitea n'est pas encore disponible dans ce runtime.",
-                  "05863d2599": "Pull requests et statuts de commits via l'API REST Gitea.",
-                  "52f75876be": "Pull requests et statuts de commits pour les dépôts détectés",
-                  "0b5242f8a2": "{{value0}} · Pull requests et statuts de commits",
                   "40f678df73": "Les identifiants Azure DevOps sont configurés mais l'authentification a échoué. Vérifiez le token, l'URL de base de l'API et les permissions du dépôt, puis redémarrez Orca si les variables d'environnement ont changé.",
                   "7bd345e3f6": "uniquement quand Orca ne peut pas déduire l'URL de base de l'API depuis le remote git.",
                   "186a6689df": "ORCA_AZURE_DEVOPS_API_BASE_URL",

@@ -31,6 +31,12 @@ export const BITBUCKET_IPC_CHANNELS = [
   'bitbucket:status'
 ] as const
 
+export const GITEA_INSTANCE_IPC_CHANNELS = [
+  'gitea:instances:connect',
+  'gitea:instances:disconnect',
+  'gitea:instances:status'
+] as const
+
 export const EXPORT_IPC_CHANNELS = ['export:html-to-pdf'] as const
 export const FEEDBACK_IPC_CHANNELS = ['feedback:submit'] as const
 export const LINK_PREVIEW_IPC_CHANNELS = ['linkPreview:get'] as const
@@ -43,6 +49,10 @@ export function registerLazyRareIpcHandlers(store: Store): void {
   registerLazyIpcHandleGroup(BITBUCKET_IPC_CHANNELS, async (ipc) => {
     const { registerBitbucketHandlers } = await import('../source-control/bitbucket')
     registerBitbucketHandlers(ipc)
+  })
+  registerLazyIpcHandleGroup(GITEA_INSTANCE_IPC_CHANNELS, async (ipc) => {
+    const { registerGiteaInstanceHandlers } = await import('../source-control/gitea-instances')
+    registerGiteaInstanceHandlers(ipc)
   })
   registerLazyIpcHandleGroup(FEEDBACK_IPC_CHANNELS, async (ipc) => {
     const { registerFeedbackHandlers } = await import('../feedback/feedback')

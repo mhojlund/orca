@@ -17,18 +17,31 @@ import {
   type HostedReviewExecutionOptions
 } from '../source-control/hosted-review-git-options'
 import { readHostedPullRequestTemplate } from '../source-control/pull-request-template'
-import {
-  getGiteaAuthConfig,
-  giteaApiBaseUrlForRepo,
-  giteaAuthHeadersForBaseUrl
-} from './auth-config'
 import { getGiteaPullRequestForBranch, invalidateGiteaPullRequestScanForRepo } from './client'
+import { getGiteaAuthConfig, giteaAuthHeadersForBaseUrl } from './auth-config'
 import { mapGiteaPullRequest, type RawGiteaPullRequest } from './pull-request-mappers'
 import { getGiteaRepoRef, type GiteaRepoRef } from './repository-ref'
+import {
+  hasGiteaAuthForRepo,
+  resolveGiteaRequestAuth,
+  type GiteaRequestAuth
+} from './instances/gitea-auth-resolution'
 
 const CREATE_REQUEST_TIMEOUT_MS = 60_000
 
-export function isGiteaReviewCreationAuthenticated(): boolean {
+export async function isGiteaReviewCreationAuthenticated(
+  repoPath: string,
+  connectionId?: string | null,
+  options: HostedReviewExecutionOptions = {}
+): Promise<boolean> {
+  const repo = await getGiteaRepoRef(
+    repoPath,
+    connectionId,
+    getHostedReviewLocalGitOptions(options)
+  )
+  if (repo) {
+    return await hasGiteaAuthForRepo(repo)
+  }
   const config = getGiteaAuthConfig()
   return (
     config.apiBaseUrl !== null &&
@@ -36,8 +49,8 @@ export function isGiteaReviewCreationAuthenticated(): boolean {
   )
 }
 
-function apiUrl(baseUrl: string, path: string): URL {
-  return new URL(`${baseUrl.replace(/\/+$/, '')}${path}`)
+function apiUrl(auth: GiteaRequestAuth, path: string): URL {
+  return new URL(`${auth.apiBaseUrl.replace(/\/+$/, '')}${path}`)
 }
 
 function encodedRepoPath(repo: GiteaRepoRef): string {
@@ -66,7 +79,7 @@ function classifyCreateError(error: unknown): CreateHostedReviewResult {
       ok: false,
       code: 'auth_required',
       error:
-        'Create PR failed: Gitea is not authenticated. Next step: set ORCA_GITEA_TOKEN and configure your Gitea server URL in Settings > Integrations (or set ORCA_GITEA_API_BASE_URL).',
+        'Create PR failed: Gitea is not authenticated. Next step: connect Gitea/Forgejo in Settings > Integrations, or set ORCA_GITEA_TOKEN in this environment.',
       reason: 'auth_required'
     }
   }
@@ -116,7 +129,7 @@ async function findExistingPullRequest(
     getHostedReviewLocalGitOptions(options)
   )
   if (repo) {
-    invalidateGiteaPullRequestScanForRepo(repo)
+    await invalidateGiteaPullRequestScanForRepo(repo)
   }
   const existing = await getGiteaPullRequestForBranch(repoPath, head, null, connectionId, options)
   return existing ? { number: existing.number, url: existing.url } : null
@@ -187,15 +200,15 @@ export async function createGiteaPullRequest(
   }
 
   try {
-    const targetBaseUrl = giteaApiBaseUrlForRepo(repo)
+    const auth = await resolveGiteaRequestAuth(repo)
     const raw = await requestHostedReviewJson<RawGiteaPullRequest>(
-      apiUrl(targetBaseUrl, `/repos/${encodedRepoPath(repo)}/pulls`),
+      apiUrl(auth, `/repos/${encodedRepoPath(repo)}/pulls`),
       {
         method: 'POST',
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
-          ...giteaAuthHeadersForBaseUrl(targetBaseUrl)
+          ...auth.headers
         },
         body: JSON.stringify(requestBody)
       },
@@ -203,7 +216,7 @@ export async function createGiteaPullRequest(
     )
     const created = mapGiteaPullRequest(raw, 'neutral')
     if (created) {
-      invalidateGiteaPullRequestScanForRepo(repo)
+      await invalidateGiteaPullRequestScanForRepo(repo)
       return { ok: true, number: created.number, url: created.url }
     }
     const found = await findExistingPullRequest(repoPath, head, connectionId, options).catch(

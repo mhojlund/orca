@@ -4,10 +4,17 @@ import { _resetGiteaPullRequestScanCache } from './pull-request-scan-cache'
 
 vi.mock('./repository-ref', () => ({
   getGiteaRepoRef: async () => ({
+    host: 'gitea.example',
+    webBaseUrl: 'https://gitea.example',
     owner: 'team',
     repo: 'repo',
     apiBaseUrl: 'https://gitea.example/api/v1'
   })
+}))
+
+vi.mock('./instances/gitea-instance-store', () => ({
+  listStoredGiteaInstances: async () => [],
+  readGiteaInstanceToken: async () => null
 }))
 
 afterEach(() => {
