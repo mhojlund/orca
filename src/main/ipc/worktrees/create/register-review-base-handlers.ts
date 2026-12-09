@@ -105,6 +105,22 @@ export function registerReviewBaseHandlers(
   )
 
   ipc.handle(
+    'worktrees:resolveGiteaPrBase',
+    async (
+      _event,
+      args: { repoId: string; prNumber: number; wakeWslDistro?: boolean }
+    ): Promise<
+      | { baseBranch: string; compareBaseRef?: string; pushTarget?: GitPushTarget }
+      | { error: string }
+    > =>
+      runtime.resolveManagedGiteaPrBase({
+        repoSelector: `id:${args.repoId}`,
+        prNumber: args.prNumber,
+        wakeWslDistro: args.wakeWslDistro
+      })
+  )
+
+  ipc.handle(
     'worktrees:resolveMrBase',
     async (
       _event,

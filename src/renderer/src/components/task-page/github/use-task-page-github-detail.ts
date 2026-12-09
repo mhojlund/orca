@@ -28,6 +28,7 @@ type TaskPageGitHubDetailInput = Pick<
   | 'primaryRepo'
   | 'setGithubMode'
   | 'gitlabDialogItem'
+  | 'setGiteaDialogItem'
   | 'appliedTaskSearch'
   | 'githubPerRepoPageLimit'
   | 'githubResumeContextKey'
@@ -50,6 +51,7 @@ export function useTaskPageGitHubDetail<Model extends TaskPageGitHubDetailInput>
     primaryRepo,
     setGithubMode,
     gitlabDialogItem,
+    setGiteaDialogItem,
     appliedTaskSearch,
     githubPerRepoPageLimit,
     githubResumeContextKey,
@@ -174,6 +176,9 @@ export function useTaskPageGitHubDetail<Model extends TaskPageGitHubDetailInput>
     setGithubMode('items')
     setDialogWorkItem(pageData.openGitHubWorkItem, pageData.openGitHubInitialTab)
   }, [pageData.openGitHubInitialTab, pageData.openGitHubWorkItem, setDialogWorkItem, setGithubMode])
+  useEffect(() => {
+    setGiteaDialogItem(pageData.openGiteaWorkItem ?? null)
+  }, [pageData.openGiteaWorkItem, setGiteaDialogItem])
   const openGitHubDetailPage = useCallback(
     (item: GitHubWorkItem, initialTab: ItemDialogTab = 'conversation') => {
       const scrollTop = getTaskPageScrollTop(githubListScrollRef, githubListScrollTopRef.current)
@@ -211,6 +216,23 @@ export function useTaskPageGitHubDetail<Model extends TaskPageGitHubDetailInput>
       repos,
       taskListPositionRef
     ]
+  )
+  const openGiteaDetailPage = useCallback(
+    (item: GitHubWorkItem) => {
+      openTaskPage(
+        {
+          taskSource: 'gitea',
+          preselectedRepoId: item.repoId,
+          openGiteaWorkItem: item,
+          openGiteaSourceContext: getTaskPageRepoSourceContext(
+            getWorkItemRepo(repos, item),
+            'gitea'
+          )
+        },
+        { recordTasksInteraction: false }
+      )
+    },
+    [openTaskPage, repos]
   )
   const openGitLabDetailPage = useCallback(
     (item: GitLabWorkItem) => {
@@ -259,7 +281,8 @@ export function useTaskPageGitHubDetail<Model extends TaskPageGitHubDetailInput>
     setDialogWorkItem,
     openGitHubDetailPage,
     openGitLabDetailPage,
-    closeGitLabDialog
+    closeGitLabDialog,
+    openGiteaDetailPage
   })
 }
 export type TaskPageGitHubDetailModel = ReturnType<
