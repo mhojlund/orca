@@ -16178,7 +16178,9 @@
               "authFailed": "The ORCA_GITEA_TOKEN environment credential could not authenticate. Check the token and API base URL, then restart Orca.",
               "envNote": "ORCA_GITEA_* environment variables apply to hosts without a saved instance.",
               "storedNote": "Each token is saved on this machine and only sent to its own instance.",
-              "notConfigured": "Public repositories are detected from their git remote. Add an instance with a personal access token for private repositories and issues."
+              "notConfigured": "Public repositories are detected from their git remote. Add an instance with a personal access token for private repositories and issues.",
+              "scopePrefix": "Saved on",
+              "storedRemoteNote": "Each token is saved on this server and only sent to its own instance."
             }
           }
         }
@@ -29248,6 +29250,15 @@
         "jobLogPermissionDenied": "You don't have permission to read this job's log. Check your GitLab token scopes.",
         "jobProjectNotFound": "Could not find this job's GitLab project.",
         "jobLogFailed": "Failed to load the job log: {{detail}}"
+      },
+      "gitea": {
+        "repoUnresolved": "Could not resolve the Gitea/Forgejo repository for this checkout",
+        "authRequired": "Connect this Gitea/Forgejo instance in Settings > Integrations to see private repositories and use @me filters.",
+        "permissionDenied": "You don't have permission to do this. Check your Gitea/Forgejo token scopes.",
+        "notFound": "Not found on Gitea/Forgejo. It may have been deleted, or issues are disabled.",
+        "unsupportedQualifier": "Gitea/Forgejo ignored these filters: {{detail}}",
+        "closeReasonUnsupported": "Gitea/Forgejo can only close issues as completed.",
+        "requestFailed": "Gitea/Forgejo request failed: {{detail}}"
       }
     },
     "startPoint": {

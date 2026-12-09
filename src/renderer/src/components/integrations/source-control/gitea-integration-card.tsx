@@ -19,21 +19,37 @@ import { tokenProviderStatusLabel } from './token-source-control-status'
 import { GiteaInstanceDialog } from './gitea-instance-dialog'
 import { GiteaServerUrlForm } from './GiteaServerUrlForm'
 import { useTranslate } from '@/i18n/use-translate'
+import {
+  giteaDisconnectForTarget,
+  giteaInstancesStatusOfHost
+} from '@/runtime/gitea/runtime-gitea-instance-client'
+import { ProviderHostScopeControl } from '../../provider-accounts/ProviderHostScopeControl'
+import { getIntegrationHostScope } from '../../provider-accounts/provider-account-scope'
+import { useScopeServerName } from '../../provider-accounts/use-provider-host-scope'
+import { isSameHost } from '../task-trackers/integration-card-connection'
+import {
+  LOCAL_SETTINGS_HOST_SCOPE,
+  type SettingsHostScope
+} from '../../settings/host-scope/settings-host-scope'
 
 const API_DOCS_URL = 'https://docs.gitea.com/development/api-usage'
 
-export function GiteaIntegrationCard(): React.JSX.Element {
+/** `hostScope`: the host the Settings Host menu names; its own saved instances are shown and changed. Remount per host. */
+export function GiteaIntegrationCard({
+  hostScope = LOCAL_SETTINGS_HOST_SCOPE
+}: {
+  hostScope?: SettingsHostScope
+}): React.JSX.Element {
   const t = useTranslate()
   const { statuses, unavailable, host, refresh } = usePreflightCardStatuses('gitea')
-  const target = host?.target ?? null
-  const hostKey = !target
-    ? 'pending'
-    : target.kind === 'environment'
-      ? `environment:${target.environmentId}`
-      : 'local'
-  const status = unavailable ? 'unavailable' : statuses.giteaStatus
+  const { target, available: hostAvailable } = hostScope
+  const serverName = useScopeServerName(target)
+  const scope = getIntegrationHostScope(target, serverName, t)
+  // Preflight probes the default host; its env-token verdict only describes the picked host when they match.
+  const preflightMatches = host !== null && isSameHost(host.target, target)
   const mountedRef = useMountedRef()
   const rowClass = useIntegrationSubordinateRowClass('flex items-center gap-3')
+  const scopeRowClass = useIntegrationSubordinateRowClass('text-xs')
   const [connection, setConnection] = useState<GiteaConnectionStatus | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [dialog, setDialog] = useState<{ open: boolean; baseUrl: string | null; lock: boolean }>({
@@ -48,8 +64,11 @@ export function GiteaIntegrationCard(): React.JSX.Element {
   // Metadata only; mounting must not decrypt tokens or trigger keychain prompts.
   const loadConnection = useCallback(async () => {
     const generation = ++loadGenerationRef.current
+    if (!hostAvailable) {
+      return
+    }
     try {
-      const next = await window.api.gitea.instances.status()
+      const next = await giteaInstancesStatusOfHost(target)
       if (mountedRef.current && generation === loadGenerationRef.current) {
         setConnection(next)
         setLoadFailed(false)
@@ -59,7 +78,7 @@ export function GiteaIntegrationCard(): React.JSX.Element {
         setLoadFailed(true)
       }
     }
-  }, [mountedRef])
+  }, [mountedRef, target, hostAvailable])
 
   useEffect(() => {
     void loadConnection()
@@ -67,6 +86,19 @@ export function GiteaIntegrationCard(): React.JSX.Element {
 
   const instances = connection?.instances ?? []
   const envConfigured = connection?.environment.configured ?? false
+  const status = !hostAvailable
+    ? 'unavailable'
+    : preflightMatches
+      ? unavailable
+        ? 'unavailable'
+        : statuses.giteaStatus
+      : loadFailed
+        ? 'unavailable'
+        : connection === null
+          ? 'checking'
+          : envConfigured
+            ? 'configured'
+            : 'not-configured'
   const configured = instances.length > 0 || status === 'configured'
 
   const reloadCardState = (): void => {
@@ -78,7 +110,7 @@ export function GiteaIntegrationCard(): React.JSX.Element {
     setRemovingId(instance.id)
     setRemoveError(null)
     try {
-      await window.api.gitea.instances.disconnect(instance.id)
+      await giteaDisconnectForTarget(target, instance.id)
     } catch (error) {
       if (mountedRef.current) {
         setRemoveError(
@@ -116,7 +148,7 @@ export function GiteaIntegrationCard(): React.JSX.Element {
         t
       )}
       actions={
-        status !== 'checking' ? (
+        status !== 'checking' && hostAvailable ? (
           <Button
             variant={instances.length > 0 ? 'outline' : 'default'}
             size="sm"
@@ -129,6 +161,23 @@ export function GiteaIntegrationCard(): React.JSX.Element {
     >
       {status !== 'checking' ? (
         <IntegrationCardDetails>
+          <ProviderHostScopeControl
+            labelPrefix={t(
+              'auto.components.settings.gitea.integration.card.scopePrefix',
+              'Saved on'
+            )}
+            scope={scope}
+            followsHostPicker
+            className={scopeRowClass}
+          />
+          {!hostAvailable ? (
+            <p className="text-xs text-muted-foreground">
+              {t(
+                'auto.components.settings.SettingsHostScopePicker.unavailableNotice',
+                'This server is no longer saved, so nothing can be shown for it. Choose another host at the top of Settings.'
+              )}
+            </p>
+          ) : null}
           {instances.map((instance) => (
             <div key={instance.id} className="space-y-2">
               <UnsealedCredentialNotice
@@ -189,37 +238,43 @@ export function GiteaIntegrationCard(): React.JSX.Element {
               )}
             </p>
           ) : null}
-          <p className="text-xs text-muted-foreground">
-            {status === 'unavailable'
-              ? t(
-                  'auto.components.settings.token.source.control.integration.cards.0613928cb3',
-                  'Gitea status is not available in this runtime yet.'
-                )
-              : status === 'not-authenticated'
+          {hostAvailable ? (
+            <p className="text-xs text-muted-foreground">
+              {status === 'unavailable'
                 ? t(
-                    'auto.components.settings.gitea.integration.card.authFailed',
-                    'The ORCA_GITEA_TOKEN environment credential could not authenticate. Check the token and API base URL, then restart Orca.'
+                    'auto.components.settings.token.source.control.integration.cards.0613928cb3',
+                    'Gitea status is not available in this runtime yet.'
                   )
-                : envConfigured
+                : status === 'not-authenticated'
                   ? t(
-                      'auto.components.settings.gitea.integration.card.envNote',
-                      'ORCA_GITEA_* environment variables apply to hosts without a saved instance.'
+                      'auto.components.settings.gitea.integration.card.authFailed',
+                      'The ORCA_GITEA_TOKEN environment credential could not authenticate. Check the token and API base URL, then restart Orca.'
                     )
-                  : instances.length > 0
+                  : envConfigured
                     ? t(
-                        'auto.components.settings.gitea.integration.card.storedNote',
-                        'Each token is saved on this machine and only sent to its own instance.'
+                        'auto.components.settings.gitea.integration.card.envNote',
+                        'ORCA_GITEA_* environment variables apply to hosts without a saved instance.'
                       )
-                    : t(
-                        'auto.components.settings.gitea.integration.card.notConfigured',
-                        'Public repositories are detected from their git remote. Add an instance with a personal access token for private repositories and issues.'
-                      )}
-          </p>
+                    : instances.length > 0
+                      ? target.kind === 'environment'
+                        ? t(
+                            'auto.components.settings.gitea.integration.card.storedRemoteNote',
+                            'Each token is saved on this server and only sent to its own instance.'
+                          )
+                        : t(
+                            'auto.components.settings.gitea.integration.card.storedNote',
+                            'Each token is saved on this machine and only sent to its own instance.'
+                          )
+                      : t(
+                          'auto.components.settings.gitea.integration.card.notConfigured',
+                          'Public repositories are detected from their git remote. Add an instance with a personal access token for private repositories and issues.'
+                        )}
+            </p>
+          ) : null}
           {status !== 'unavailable' && (envConfigured || instances.length === 0) ? (
             <GiteaServerUrlForm
-              key={hostKey}
               target={target}
-              envOverrideActive={statuses.giteaBaseUrlFromEnv}
+              envOverrideActive={preflightMatches && statuses.giteaBaseUrlFromEnv}
               onSaved={reloadCardState}
             />
           ) : null}
@@ -251,6 +306,7 @@ export function GiteaIntegrationCard(): React.JSX.Element {
         onOpenChange={(open) => setDialog((current) => ({ ...current, open }))}
         initialBaseUrl={dialog.baseUrl}
         lockBaseUrl={dialog.lock}
+        target={target}
         onConnected={reloadCardState}
       />
     </IntegrationCardShell>

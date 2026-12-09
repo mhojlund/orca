@@ -62,7 +62,14 @@ export function IntegrationsPane({
             <AzureDevOpsIntegrationCard />
           </ProviderRow>
           <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.gitea}>
-            <GiteaIntegrationCard />
+            <GiteaIntegrationCard
+              key={
+                hostScope.target.kind === 'environment'
+                  ? `environment:${hostScope.target.environmentId}`
+                  : 'local'
+              }
+              hostScope={hostScope}
+            />
           </ProviderRow>
         </SettingsGroup>
 
