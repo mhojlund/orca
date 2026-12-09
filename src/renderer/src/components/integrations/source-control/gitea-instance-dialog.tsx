@@ -16,6 +16,10 @@ import { preventOutsideDismissWhenDirty } from '@/lib/overlay-interaction/outsid
 import { giteaConnectErrorText } from '@/lib/source-control/remote/gitea-connect-error-copy'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { useTranslate } from '@/i18n/use-translate'
+import { giteaConnectForTarget } from '@/runtime/gitea/runtime-gitea-instance-client'
+import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+
+const LOCAL_TARGET: RuntimeClientTarget = { kind: 'local' }
 
 type ConnectState = 'idle' | 'connecting' | 'error'
 
@@ -25,6 +29,8 @@ type GiteaInstanceDialogProps = {
   /** Set when replacing the token of a stored instance; the URL is then fixed. */
   initialBaseUrl?: string | null
   lockBaseUrl?: boolean
+  /** The host that stores the token; defaults to this desktop client. */
+  target?: RuntimeClientTarget
   onConnected?: () => void
 }
 
@@ -50,6 +56,7 @@ export function GiteaInstanceDialog({
   onOpenChange,
   initialBaseUrl,
   lockBaseUrl = false,
+  target = LOCAL_TARGET,
   onConnected
 }: GiteaInstanceDialogProps): React.JSX.Element {
   const t = useTranslate()
@@ -102,7 +109,7 @@ export function GiteaInstanceDialog({
     setConnectState('connecting')
     setConnectError(null)
     try {
-      const result = await window.api.gitea.instances.connect({
+      const result = await giteaConnectForTarget(target, {
         baseUrl: baseUrl.trim(),
         token: token.trim()
       })
